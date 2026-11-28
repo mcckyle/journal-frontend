@@ -1,4 +1,7 @@
-//Filename: src/context/AuthContext.js
+//Filename: AuthContext.jsx
+//Author: Kyle McColgan
+//Date: 28 November 2026
+//Description: This file contains Auth functions for the Gratitude Journal React project.
 
 import { createContext, useState, useEffect } from "react";
 import { loginUser } from "../services/AuthService";

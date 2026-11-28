@@ -1,7 +1,10 @@
-//Filename: src/components/Calendar/CalendarPage.js
+//Filename: CalendarPage.jsx
+//Author: Kyle McColgan
+//Date: 28 November 2026
+//Description: This file contains Calendar navigation functions for the Gratitude Journal React project.
 
 import React from "react";
-import Calendar from "./Calendar.js";  // Import Calendar component.
+import Calendar from "./Calendar";  // Import Calendar component.
 import { useNavigate } from "react-router-dom";
 import "./CalendarPage.css";
 

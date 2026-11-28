@@ -26,7 +26,7 @@ To run this project locally, ensure you have the following installed:
 ### Clone the Repository
 First, clone the repository:
 ```bash
-git clone https://github.com/your-username/journal-frontend.git
+git clone https://github.com/mcckyle/journal-frontend.git
 cd gratitude-journal-frontend
 ```
 
@@ -46,7 +46,7 @@ npm start
 yarn start
 ```
 
-The app will be available at [http://localhost:3000](http://localhost:3000).
+The app will be available at [http://localhost:5173](http://localhost:5173).
 
 ### Connect to the Backend
 Make sure your backend API is running at `http://localhost:8080` or update the API endpoints in the `Register` and `Login` components to match your backend setup.
@@ -56,19 +56,17 @@ The project follows a simple structure for easy navigation and scalability:
 ```
 src/
   ├── components/
-  │   ├── Header.js         # Main header component
-  │   ├── HomePage.js       # Home page layout
-  │   ├── Calendar.js       # Calendar component for viewing entries
-  │   ├── Login.jsx         # Login form
-  │   ├── Register.jsx      # Registration form
+  │   ├── Header.jsx         # Main header component
+  │   ├── HomePage.jsx       # Home page layout
+  │   ├── Calendar.jsx       # Calendar component for viewing entries
+  │   ├── Login.jsx          # Login form
+  │   ├── Register.jsx       # Registration form
   │   ├── EntriesTimeline.jsx
   │	  ├── EntryModal.jsx
   │	  ├── Settings.jsx
   │   └── Profile.jsx       # User profile page
-  ├── styles/
-  │   └── global.css   # Global styling setup
-  ├── App.js                # Main app component
-  └── index.js              # App entry point
+  ├── App.jsx               # Main app component
+  └── main.jsx              # App entry point
 ```
 
 ## 🧑‍💻 Contributions

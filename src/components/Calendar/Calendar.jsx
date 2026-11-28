@@ -1,4 +1,7 @@
-//Filename: Calendar.js
+//Filename: Calendar.jsx
+//Author: Kyle McColgan
+//Date: 28 November 2026
+//Description: This file contains the parent Calendar component for the Gratitude Journal React project.
 
 import React, { useState, useEffect, useContext } from 'react';
 import { format, addMonths, startOfMonth, endOfMonth, eachDayOfInterval, isToday, isSameDay } from 'date-fns';

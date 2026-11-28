@@ -1,4 +1,7 @@
-//Filename: src/components/HomePage/HomePage.js
+//Filename: HomePage.jsx
+//Author: Kyle McColgan
+//Date: 28 November 2026
+//Description: This file contains the HomePage component for the Gratitude Journal React project.
 
 import React, { useState, useEffect, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";

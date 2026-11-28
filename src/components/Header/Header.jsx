@@ -1,4 +1,7 @@
-// Filename: src/components/Header.js
+//Filename: Header.jsx
+//Author: Kyle McColgan
+//Date: 28 November 2026
+//Description: This file contains the Header component for the Gratitude Journal React project.
 
 import React, { useEffect, useState, useContext, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
