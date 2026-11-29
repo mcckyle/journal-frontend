@@ -3,9 +3,7 @@
 //Date: 28 November 2026
 //Description: This file contains the App component for the Gratitude Journal React project.
 
-import React from 'react';
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
-
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Header from './components/Header/Header';
 import HomePage from './components/HomePage/HomePage';
 import CalendarPage from './components/Calendar/CalendarPage';  // Import the new CalendarPage
@@ -20,7 +18,7 @@ import PrivateRoute from "./components/auth/PrivateRoute.jsx";
 import './App.css';
 
 const App = () => (
-  <Router>
+  <BrowserRouter>
 	<Header />
 		<PageContainer>
 			<Routes>
@@ -31,10 +29,10 @@ const App = () => (
 			  <Route path="/login" element={<Login />} />
 			  <Route path="/register" element={<Register />} />
 			  <Route path="/settings" element={<Settings />} />
-			  <Route path="*" element={<h2 className="not-found">Page Not Found</h2>} /> {/* Handle undefined routes */}
+			  <Route path="*" element={<h1 className="not-found">Page Not Found</h1>} /> {/* Handle undefined routes */}
 			</Routes>
 		</PageContainer>
-  </Router>
+  </BrowserRouter>
 );
 
 export default App;
