@@ -3,7 +3,7 @@
 //Date: 28 November 2026
 //Description: This file contains the HomePage component for the Gratitude Journal React project.
 
-import React, { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from '../../context/AuthContext';
 import { parseLocalDate } from "../../utils/parseLocalDate";
@@ -28,7 +28,41 @@ const prompts = [
   "What did you learn about yourself today?"
 ];
 
-const HomePage = () => {
+function getLocalDateKey(date)
+{
+	const year = date.getFullYear();
+	const month = String(date.getMonth() + 1).padStart(2, "0");
+	const day = String(date.getDate()).padStart(2, "0");
+	return `${year}-${month}-${day}`;
+}
+
+function calculateStreak(entries)
+{
+	const uniqueDates = new Set(
+	  entries.map((entry) => parseLocalDate(entry.entryDate))
+	);
+	
+	const currentDate = new Date();
+	const today = getLocalDateKey(currentDate);
+	
+	if (!uniqueDates.has(today))
+	{
+		currentDate.setDate(currentDate.getDate() - 1);
+	}
+	
+	let streak = 0;
+	
+	while (uniqueDates.has(getLocalDateKey(currentDate)))
+	{
+		streak++;
+		currentDate.setDate(currentDate.getDate() - 1);
+	}
+	
+	return streak;
+}
+
+function HomePage()
+{
   const navigate = useNavigate();
   const { accessToken } = useContext(AuthContext);
   const [entries, setEntries] = useState([]);
@@ -42,157 +76,141 @@ const HomePage = () => {
   }, []);
   
   useEffect(() => {
-	  if ( ! accessToken)
+	  if (!accessToken)
 	  {
-		  navigate("/login");
+		  navigate("/login", { replace: true });
 		  return;
 	  }
 	  
-	  const fetchCurrentUser = async () => {
-		  try
-		  {
-			  const response = await fetch("http://localhost:8080/api/auth/me", {
-				  headers: { Authorization: `Bearer ${accessToken}` },
-				  credentials: "include"
-			  });
-			  
-			  if ( ! response.ok)
-			  {
-				  throw new Error("Failed to fetch user info!");
-			  }
-			  
-			  const userData = await response.json();
-			  return userData.id;
-		  }
-		  catch (error)
-		  {
-			  console.error(error);
-			  navigate("/login");
-		  }
-	  };
-	  
+	  const controller = new AbortController();
 	  const fetchEntries = async () => {
 		  try
 		  {
-			  const userId = await fetchCurrentUser();
-			  if ( ! userId)
+			  const options = {
+				  headers: {
+					  Authorization: `Bearer ${accessToken}`,
+				  },
+				  credentials: "include",
+				  signal: controller.signal,
+			  };
+			  
+			  const userResponse = await fetch("http://localhost:8080/api/auth/me", options);
+			  if (!userResponse.ok)
 			  {
-				  return;
+				  throw new Error("Unable to verify the current user!");
 			  }
 			  
-			  const response = await fetch(`http://localhost:8080/api/calendar`, {
-				  headers: { Authorization: `Bearer ${accessToken}` },
-				  credentials: "include"
-			  });
-			  
-			  if ( ! response.ok)
+			  const userData = await userResponse.json();
+			  if (!userData.id)
 			  {
-				  return;
+				  throw new Error("User information is unavailable!");
+			  }
+			  
+			  const response = await fetch("http://localhost:8080/api/calendar", options);
+			  if (!response.ok)
+			  {
+				 throw new Error("Unable to retrieve journal entries!");
 			  }
 			  
 			  const data = await response.json();
-			  setEntries(data.slice(-3).reverse());
+			  if (controller.signal.aborted)
+			  {
+				  return;
+			  }
 			  
-			  //Compute the user's streak based on consecutive days with
-			  //at least one entry.
-			  const uniqueDates = Array.from(
-			    new Set(data.map(e => parseLocalDate(e.entryDate)))
+			  const sortedEntries = [...data].sort(
+			    (a, b) =>
+				  new Date(b.entryDate) - new Date(a.entryDate)
 			  );
-			  
-			  //Sort dates from newest -> oldest.
-			  uniqueDates.sort((a, b) => new Date(b) - new Date(a));
-			  
-			  //Start from today.
-			  let streakCount = 0;
-			  let currentDate = new Date();
-			  let currentDateStr = currentDate.toISOString().split("T")[0];
-			  
-			  //If no entry today, shift starting point to yesterday.
-			  if ( ! uniqueDates.includes(currentDateStr))
-			  {
-				  currentDate.setDate(currentDate.getDate() - 1);
-			  }
-			  
-			  //Step through consecutive days.
-			  while (true)
-			  {
-				  currentDateStr = currentDate.toISOString().split("T")[0];
-				  
-				  if (uniqueDates.includes(currentDateStr))
-				  {
-					  streakCount ++;
-					  currentDate.setDate(currentDate.getDate() - 1);
-				  }
-				  else
-				  {
-					  break;
-				  }
-			  }
-			  
-			  setStreak(streakCount);
+			  setEntries(sortedEntries.slice(0, 3));
+			  setStreak(calculateStreak(data));
 		  }
 		  catch (error)
 		  {
-			  console.error(error);
+			  if (error.name === "AbortError")
+			  {
+				  return;
+			  }
+			  console.error("Dashboard error:", error);
 		  }
 	  };
 	  
 	  fetchEntries();
+	  return () => controller.abort();
   }, [accessToken, navigate]);
-  
-  const handleQuickEntry = () => navigate("/calendar?new-entry=true");
-  
   return (
 	  <div className="home-main">
 	  
 	  {/* Welcome Panel */}
 	    <section className="hero">
-			<div className="hero-overlay"></div>
 			<div className="hero-content">
+			  <span className="hero-eyebrow">A little more gratitude, every day</span>
 			  <h1>Welcome Back</h1>
-			  <p>Your space to reflect, grow, and cherish the moments that matter.</p>
-			  <Link to="/calendar" className="start-button">Begin Your Journey</Link>
+			  <p>Your space to reflect and cherish the moments that matter.</p>
+			  <Link to="/calendar?new-entry=true" className="start-button">Begin Your Journey</Link>
 			</div>
 		</section>
 		
 		{/* Dashboard */}
-		<section className="dashboard">
+		<section className="dashboard" aria-label="Your journal dashboard">
 			{/* Today's Prompt */}
-			<div className="card">
-			  <h3>Today's Reflection Prompt</h3>
+			<article className="dashboard-card prompt-card">
+			  <span className="card-eyebrow">Take a moment</span>
+			  <h2>Today's Reflection</h2>
 			  <p>{prompt}</p>
-			  <button className="quick-add-button" onClick={handleQuickEntry}>
+			  <Link to="/calendar?new-entry=true" className="quick-add-button">
 				Write a New Entry
-			  </button>
-			</div>
+			  </Link>
+			</article>
 			
-			{/* Last Three Entries */}
-			<div className="card">
-			  <h3>Recent Entries</h3>
+			<article className="dashboard-card recent-card">
+			  <span className="card-eyebrow">Your journey so far</span>
+			  <h2>Recent Entries</h2>
 			  {entries.length === 0 ? (
-				<p className="empty-state">No entries yet.</p>
+			    <p className="empty-state">
+				  Your story starts with a single moment.
+				</p>
 			  ) : (
-				entries.map((e, index) => (
-				  <Link key={index} to={`/entries#${e.id}`} className="entry-preview">
-					<span>{parseLocalDate(e.entryDate)}</span>
-					<p>{e.content.substring(0, 120)}...</p>
-				  </Link>
-				))
+			    <div className="recent-entries">
+				  {entries.map((entry) => (
+				    <Link
+					  key={entry.id}
+					  to={`/entries#${entry.id}`}
+					  className="entry-preview"
+					>
+					  <span className="entry-date">
+					    {parseLocalDate(entry.entryDate)}
+					  </span>
+					  <p>
+					    {entry.content.length > 120
+						  ? `${entry.content.substring(0, 120).trimEnd()}…`
+						  : entry.content}
+					  </p>
+					</Link>
+				  ))}
+				</div>
 			  )}
-			</div>
+			</article>
 			
-			{/* Streak */}
-			<div className="card">
-			  <h3>Your Current Streak</h3>
-			  <div className="streak-number">{streak} days</div>
-			  <p>Showing up for yourself makes all the difference!</p>
-			</div>
+			<article className="dashboard-card streak-card">
+			  <span className="card-eyebrow">Consistency matters</span>
+			  <h2>Your Current Streak</h2>
+			  <div className="streak-number">
+			    {streak}
+                <span>{streak === 1 ? "day" : "days"}</span>
+              </div>
+              <p>
+                Every moment of reflection is a step toward a
+                more grateful life.
+              </p>
+            </article>			  
 			
 			{/* Positive Affirmations */}
-			<div className="card">
-			  <h3>Daily Affirmation</h3>
+			<article className="dashboard-card affirmation-card">
+			  <span className="card-eyebrow">A thought to carry with you</span>
+			  <h2>Daily Affirmation</h2>
 			  <p className="affirmation">{affirmation}</p>
-			</div>
+			</article>
 	   </section>
 	  </div>
 	);
