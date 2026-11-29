@@ -1,58 +1,59 @@
-/* Filename: App.css */
+/* Filename: src/App.css */
 
 /* Page Wrapper Styles. */
 .page-container {
 	flex: 1;
-	width: 100%;
-	max-width: 1200px;
-	margin: 0 auto;
-	padding: var(--space-lg) var(--space-md);
+	width: min(100% - 3rem, 1370px);
+	margin-inline: auto;
+	padding-block: 2.5rem;
 	
-	animation: fadeInPage 0.35s ease both;
+	animation: page-enter 350ms ease both;
 }
 
 /* Loading State Styles. */
 .loading-screen {
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	height: 70vh;
-	gap: var(--space-sm);
+	min-height: 60vh;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 1rem;
 	color: var(--color-muted);
-	font-size: 1.1rem;
 }
 
 .loading-spinner {
-	width: 32px;
-	height: 32px;
+	width: 34px;
+	aspect-ratio: 1;
 	border-radius: 50%;
-	border: 3px solid rgba(0, 0, 0, 0.12);
+	border: 3px solid var(--color-border);
 	border-top-color: var(--color-primary);
 	
-	animation: spin 0.7s linear infinite;
+	animation: spin 700ms linear infinite;
 }
 
 /* 404 Styles. */
 .not-found {
 	text-align: center;
-	margin-top: var(--space-xl);
-	opacity: 0.7;
-	font-weight: 500;
+	margin-block: 5rem;
+	color: var(--color-text);
 }
 
 /* Fade-in Page Animation Styles. */
-@keyframes fadeInPage {
-	from { opacity: 0; transform: translateY(12px); }
+@keyframes page-enter {
+	from { opacity: 0; transform: translateY(8px); }
 	to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes spin (
+@keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.page-container { animation: none; }
+	.loading-spinner { animation-duration: 1.5s; }
 }
 
 /* Media Query Styles. */
 @media (max-width: 768px)
 {
-	.page-container { padding: var(--space-md); }
+	.page-container { width: min(100% - 2rem, 1370px); padding-block: 1.5rem; }
 }
