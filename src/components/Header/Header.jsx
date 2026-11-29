@@ -3,80 +3,107 @@
 //Date: 28 November 2026
 //Description: This file contains the Header component for the Gratitude Journal React project.
 
-import React, { useEffect, useState, useContext, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState, useContext, useRef } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { AuthContext } from '../../context/AuthContext';
 import "./Header.css";  // Import the CSS file here.
 
 const Header = () => {
-  const { accessToken, user, logout } = useContext(AuthContext);
+  const { user, logout } = useContext(AuthContext);
   const [menuOpen, setMenuOpen] = useState(false);
   const avatarRef = useRef(null);
   const navigate = useNavigate();
   
-  const handleLogout = async () => {
-	  await logout(); //Call global logout logic.
-	  navigate("/login"); //Redirect AFTER logout state is fully cleared.
-  };
-  
   //Click-outside listener.
   useEffect(() => {
-	  const handleClickOutside = (event) => {
-		  if ( (avatarRef.current) && ( ! avatarRef.current.contains(event.target)) )
+	  if (!menuOpen)
+	  {
+		  return;
+	  }
+	  
+	  const handlePointerDown = (event) => {
+		  if (!avatarRef.current?.contains(event.target))
+		  {
+			  setMenuOpen(false);
+		  }
+	  };
+	  const handleKeyDown = (event) => {
+		  if (event.key === "Escape")
 		  {
 			  setMenuOpen(false);
 		  }
 	  };
 	  
-	  if (menuOpen)
-	  {
-		  document.addEventListener("mousedown", handleClickOutside);
-	  }
-	  else
-	  {
-		  document.removeEventListener("mousedown", handleClickOutside);
-	  }
+	  document.addEventListener("pointerdown", handlePointerDown);
+	  document.addEventListener("keydown", handleKeyDown);
 	  
 	  return () => {
-		  document.removeEventListener("mousedown", handleClickOutside);
+		  document.removeEventListener("pointerdown", handlePointerDown);
+		  document.removeEventListener("keydown", handleKeyDown);
 	  };
   }, [menuOpen]);
   
-  const toggleMenu = () => setMenuOpen((prev) => !prev);
   const closeMenu = () => setMenuOpen(false);
+  const handleLogout = async () => {
+	  closeMenu();
+	  await logout(); //Call global logout logic.
+	  navigate("/login"); //Redirect AFTER logout state is fully cleared.
+  };
+  const navItems = [
+   { to: "/", label: "Home", end: true },
+   { to: "/calendar", label: "Calendar" },
+   { to: "/entries", label: "Timeline" },
+   { to: "/profile", label: "Profile" },
+  ];
   
   return (
 	  <header className="header">
 		<div className="header-container">
-		
-		  {/* Left Logo */}
-		  <div className="logo">
-			<Link to="/" className="logo-text">Gratitude Journal</Link>
-		  </div>
+		  <Link
+		    to="/"
+			className="logo-text"
+			aria-label="Gratitude Journal home"
+		  >
+		    Gratitude Journal
+		  </Link>
 		
 		{/* Main Navigation */}
-		<nav className="nav-links">
-		  <Link to="/" className="nav-link">Home</Link>
-		  <Link to="/calendar" className="nav-link">Calendar</Link>
-		  <Link to="/entries" className="nav-link">Timeline</Link>
-		  <Link to="/profile" className="nav-link">Profile</Link>
+		<nav className="nav-links" aria-label="Main navigation">
+		  {navItems.map(({ to, label, end }) => (
+		    <NavLink
+			  key={to}
+			  to={to}
+			  end={end}
+			  className={({ isActive }) =>
+			    `nav-link${isActive ? " active" : ""}`
+		      }
+			>
+			{label}
+		    </NavLink>
+           ))}
 		</nav>
 		
 		{/* Auth / User Avatar */}
 		<div className="auth-section">
 		  {user ? (
-		    <div className="avatar-wrapper" ref={avatarRef} onClick={toggleMenu}>
-			  <div className="avatar-circle">
-			    {user.username && user.username.length > 0
-				? user.username.charAt(0).toUpperCase()
-				: "?"}
-			  </div>
+		    <div className="avatar-wrapper" ref={avatarRef}>
+			  <button
+			    type="button"
+				className="avatar-circle"
+				onClick={() => setMenuOpen((open) => !open)}
+				aria-label="Open account menu"
+				aria-expanded={menuOpen}
+				aria-haspopup="true"
+			  >
+			    {user.username?.trim().charAt(0).toUpperCase() || "?"}
+			  </button>
 			  
-			  <div className={`avatar-menu ${menuOpen ? "open" : ""}`}>
+			  {menuOpen && (
+			  <div className="avatar-menu">
 			    <Link
 				  to="/entries"
 				  className="avatar-menu-item"
-				  onClick={(e) => { e.stopPropagation(); closeMenu(); }}
+				  onClick={closeMenu}
 				>
 				  My Timeline
 				</Link>
@@ -84,37 +111,50 @@ const Header = () => {
 				<Link
 				  to="/profile"
 				  className="avatar-menu-item"
-				  onClick={(e) => { e.stopPropagation(); closeMenu(); }}
+				  onClick={closeMenu}
 				>
 				  Profile
 				</Link>
-				
-				<div className="avatar-menu-divider" />
-				
 				<Link
 				  to="/settings"
 				  className="avatar-menu-item"
-				  onClick={(e) => { e.stopPropagation(); closeMenu(); }}
+				  onClick={closeMenu}
 				>
 				  Settings
 				</Link>
-				
+				<div className="avatar-menu-divider" />
 				<button
+				  type="button"
 				  className="avatar-menu-item logout"
-				  onClick={(e) => { e.stopPropagation(); closeMenu(); handleLogout(); }}
+				  onClick={handleLogout}
 				>
 				  Logout
 				</button>
 			  </div>
+			  )}
 			</div>
 		) : (
 		  <>
-		    <Link to="/login" className="btn auth-btn">Login</Link>
-		    <Link to="/register" className="btn auth-btn register-btn">Register</Link>
+		    <Link to="/login" className="auth-btn">Login</Link>
+		    <Link to="/register" className="auth-btn register-btn">Register</Link>
 		  </>
 		)}
 		</div>
 	  </div>
+	    <nav className="mobile-nav" aria-label="Mobile navigation">
+		  {navItems.map(({ to, label, end }) => (
+		    <NavLink
+			  key={to}
+			  to={to}
+			  end={end}
+			  className={({ isActive }) =>
+			    `mobile-nav-link${isActive ? " active" : ""}`
+		      }
+			>
+			  {label}
+		    </NavLink>
+           ))}
+		</nav>
 	</header>
   );
 };
