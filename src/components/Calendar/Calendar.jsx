@@ -1,42 +1,47 @@
 //Filename: Calendar.jsx
 //Author: Kyle McColgan
-//Date: 28 November 2026
+//Date: 29 November 2026
 //Description: This file contains the parent Calendar component for the Gratitude Journal React project.
 
-import React, { useState, useEffect, useContext } from 'react';
-import { format, addMonths, startOfMonth, endOfMonth, eachDayOfInterval, isToday, isSameDay } from 'date-fns';
+import React, { useState, useEffect, useContext, useRef } from "react";
+import { format, addMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isSameMonth, isSameDay } from "date-fns";
 import EntryModal from "../EntryModal/EntryModal.jsx";
 import { AuthContext } from "../../context/AuthContext";
 import "./Calendar.css";
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const Calendar = () => {
   const { user, accessToken } = useContext(AuthContext); // Get user from context.
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [gratitudeEntries, setGratitudeEntries] = useState({});
   const [modalOpen, setModalOpen] = useState(false);
-  const [toastVisible, setToastVisible] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
+  const [toastMessage, setToastMessage] = useState("");
+  const toastTimer = useRef(null);
   
   // New state for title and content.
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
   const [currentEntryId, setCurrentEntryId] = useState(null);
   
   //Fetch all entries for the current user.
   useEffect(() => {
-	if ( ! user)
+	if ((!user) || (!accessToken))
 	{
 		return;
 	}
+	
+	const controller = new AbortController();
     
 	const fetchEntries = async () => {
         try {
           const response = await fetch(`http://localhost:8080/api/calendar`, {
 			headers: { Authorization: `Bearer ${accessToken}` },
             credentials: "include", //optional, but harmless if refresh is needed.
+			signal: controller.signal,
           });
 
-          if ( ( ! response.ok) && (response.status !== 204) )
+          if ((!response.ok) && (response.status !== 204) )
 		  {
 			  throw new Error('Failed to fetch entries!');
 		  }
@@ -56,54 +61,75 @@ const Calendar = () => {
         }
 		catch (error)
 		{
-          console.error('Error fetching entries:', error);
+		  if (error.name !== "AbortError")
+		  {
+			  console.error('Error fetching entries:', error);
+		  }
         }
       };
 
       fetchEntries();
-  }, [user]);
+	  return () => controller.abort();
+  }, [user, accessToken]);
+  
+  //Display a temporary notification.
+  const showToast = (message) => {
+	  setToastMessage(message);
+	  clearTimeout(toastTimer.current);
+	  toastTimer.current = setTimeout(() => {
+		  setToastMessage("");
+	  }, 2400);
+  };
+  
+  useEffect(() => {
+	  return () => clearTimeout(toastTimer.current);
+  }, []);
+  
+  //Construct the API payload.
+  const createEntryDate = () => ({
+	  entryDate: format(selectedDate, "yyyy-MM-dd"),
+	  title: title.trim(),
+	  content: content.trim(),
+	  userId: user.id,
+  });
 
-  // Save or update entry.
-  const handleSaveEntry = async () => {
-	if ( ( ! title.trim()) || ( ! content.trim()))
+  //Save or update entry an entry.
+  const saveEntry = async (isAutosave = false) => {
+	if ((!title.trim()) || (!content.trim()))
 	{
-      alert('Title and content are required!');
-      return; //Do not save empty entries.
+		if (!isAutosave)
+		{
+			showToast("Please enter a title and your thoughts!");
+		}
+        return; //Do not save empty entries.
     }
 	
-	const entryData = {
-		entryDate: selectedDate.toISOString().split('T')[0], //"yyyy-MM-dd".
-		title,
-		content,
-		userId: user.id, //Still send the userId to the backend.
-	};
+	const method = currentEntryId ? "PUT" : "POST";
+	const url = currentEntryId
+	  ? `http://localhost:8080/api/calendar/${currentEntryId}`
+	  : "http://localhost:8080/api/calendar";
 	
-	try {
-	  const method = currentEntryId ? 'PUT' : 'POST';
-	  const url = currentEntryId
-	    ? `http://localhost:8080/api/calendar/${currentEntryId}`
-		: `http://localhost:8080/api/calendar`;
-
-      const response = await fetch(url, {
+	try
+	{
+		const response = await fetch(url, {
         method,
         headers: {
 			"Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`
+            Authorization: `Bearer ${accessToken}`,
 		},
 		credentials: "include",
-        body: JSON.stringify(entryData),
+        body: JSON.stringify(createEntryData()),
       });
 
-      if ( ! response.ok)
+      if (!response.ok)
 	  {
-		  throw new Error(`${method} failed!`);
+		  throw new Error("Unable to save entry!");
 	  }
 	  
 	  const saved = await response.json();
-	  const key = saved.entryDate;
-      setGratitudeEntries(prev => ({
-        ...prev,
-        [key]: { 
+      setGratitudeEntries((previous) => ({
+        ...previous,
+        [saved.entryDate]: { 
 		  id: saved.id,
 		  title: saved.title,
 		  content: saved.content,
@@ -111,193 +137,162 @@ const Calendar = () => {
       }));
 	  
 	  setCurrentEntryId(saved.id); //Update currentEntryId for future edits.
-	  setModalOpen(false);
-	  showToast(currentEntryId ? "Entry updated!" : "Entry saved!");
-    }
-	catch (error)
-	{
-      console.error('Error saving entry:', error);
-    }
-  };
-  
-  //Autosave handler function.
-  const handleAutosaveEntry = async () => {
-	if ( ( ! title.trim()) || ( ! content.trim()))
-	{
-      alert('Title and content are required!');
-      return; //Do not save empty entries.
-    }
-	
-	const entryData = {
-	  entryDate: selectedDate.toISOString().split('T')[0], //"yyyy-MM-dd".
-	  title,
-	  content,
-	  userId: user.id,
-    };
-
-	try
-	{
-		const method = currentEntryId ? 'PUT' : 'POST';
-	    const url = currentEntryId
-	      ? `http://localhost:8080/api/calendar/${currentEntryId}`
-		  : `http://localhost:8080/api/calendar`;
-
-      const response = await fetch(url,
-		{
-			method,
-			headers: {
-			  "Content-Type": "application/json",
-              Authorization: `Bearer ${accessToken}`
-		    },
-			credentials: "include",
-			body: JSON.stringify(entryData),
-		});
-
-      if ( ! response.ok)
+	  if (!isAutosave)
 	  {
-		  throw new Error("Autosave failed!");
-	  }
-	  
-	  const saved = await response.json();
-	  const key = saved.entryDate;
-	  setGratitudeEntries((prev) => ({
-		  ...prev,
-		  [key]: {
-			  id: saved.id,
-			  title: saved.title,
-			  content: saved.content,
-		  },
-	  }));
-	  
-	  //Set currentEntryId after the first POST request.
-	  if ( ! currentEntryId)
-	  {
-		  setCurrentEntryId(saved.id);
+		  setModalOpen(false);
+		  showToast(method === "PUT" ? "Entry updated!" : "Entry saved!");
 	  }
     }
 	catch (error)
 	{
-      console.error('Autosave error:', error);
+      console.error("Error saving entry:", error);
+	  if (!isAutosave)
+	  {
+		  showToast("Unable to save your entry!");
+	  }
     }
   };
+  const handleSaveEntry = () => saveEntry(false);
+  const handleAutosaveEntry = () => saveEntry(true);
   
-  //Delete an entry.
+  //Delete the selected entry.
   const handleDeleteEntry = async () => {
-	  if ( ! currentEntryId)
+	  if (!currentEntryId)
 	  {
-		  alert('No entry to delete for this date!');
 		  return;
 	  }
 	  
-	  if ( ! window.confirm('Are you sure you want to delete this entry?'))
+	  if (!window.confirm("Are you sure you want to delete this entry?"))
 	  {
 		  return;
 	  }
 	  
 	  try {
 		  const response = await fetch(`http://localhost:8080/api/calendar/${currentEntryId}`, {
-			  method: 'DELETE',
+			  method: "DELETE",
 			  headers: {
-                Authorization: `Bearer ${accessToken}`
+                Authorization: `Bearer ${accessToken}`,
 		      },
 			  credentials: "include",
 		  });
 		  
-		  if (response.status === 204)
+		  if (response.status !== 204)
 		  {
-			  //Remove the entry from local state using entryData.entryDate.
-			  const key = selectedDate.toISOString().split('T')[0];
-			  setGratitudeEntries(prev => {
-				  const updated = { ...prev };
-				  delete updated[key];
-				  return updated;
-			  });
-			  
-			  setCurrentEntryId(null); //Reset currentEntryId.
-			  setModalOpen(false);
+			  throw new Error("Unable to delete entry!");
 		  }
-		  else
-		  {
-			  throw new Error('Delete failed!');
-		  }
+		  
+		  //Remove the entry from local state using entryData.entryDate.
+		  const dateKey = format(selectedDate, "yyyy-MM-dd");
+		  setGratitudeEntries((previous) => {
+			  const updated = { ...previous };
+			  delete updated[dateKey];
+			  return updated;
+		  });
+		  
+		  setCurrentEntryId(null); //Reset currentEntryId.
+		  setModalOpen(false);
+		  showToast("Entry deleted.");
 	  }
 	  catch (error)
 	  {
-		  console.error('Error deleting entry:', error);
+		  console.error("Error deleting entry:", error);
+		  showToast("Unable to delete your entry.");
 	  }
   };
   
-  //Handle day click.
+  //Open an entry for a selected date.
   const handleDayClick = (day) => {
 	  setSelectedDate(day);
-	  const dateKey = format(day, 'yyyy-MM-dd');
+	  const dateKey = format(day, "yyyy-MM-dd");
 	  const entry = gratitudeEntries[dateKey];
 	  
 	  if (entry)
 	  {
-		  setTitle(entry.title);
-		  setContent(entry.content);
-		  setCurrentEntryId(entry.id);
+		  setTitle(entry?.title ?? "");
+		  setContent(entry?.content ?? "");
+		  setCurrentEntryId(entry?.id ?? null);
 	  }
-	  else
-	  {
-		  setTitle('');
-		  setContent('');
-		  setCurrentEntryId(null);
-	  }
-	  
 	  setModalOpen(true); //Open the modal.
   };
-  
+  const handleMonthChange = (increment) => {
+    setSelectedDate((previous) => addMonths(previous, increment));
+  };
   const handleCloseModal = () => setModalOpen(false);
 
+  //Generate a complete Sunday-to-Saturday calendar grid.
   const daysInMonth = eachDayOfInterval({
-    start: startOfMonth(selectedDate),
-    end: endOfMonth(selectedDate),
+    start: startOfWeek(startOfMonth(selectedDate)),
+    end: endOfWeek(endOfMonth(selectedDate)),
   });
-
-  const handleMonthChange = (increment) => {
-    setSelectedDate(addMonths(selectedDate, increment));
-  };
-  
-  const showToast = (message) => {
-	  setToastMessage(message);
-	  setToastVisible(true);
-	  setTimeout(() => setToastVisible(false), 2000); //Auto-hide after 2 seconds.
-  };
   
   return (
     <div className="calendar-container">
       <div className="calendar-header">
-        <div className="calendar-nav-button" onClick={() => handleMonthChange(-1)}>&lt;</div>
-        <h2>{format(selectedDate, 'MMMM yyyy')}</h2>
-        <div className="calendar-nav-button" onClick={() => handleMonthChange(1)}>&gt;</div>
+        <button
+		  type="button"
+		  className="calendar-nav-button"
+		  onClick={() => handleMonthChange(-1)}
+		  aria-label="Previous month"
+		>
+		  &#8592;
+		</button>
+        <h2>{format(selectedDate, "MMMM yyyy")}</h2>
+        <button
+		  type="button"
+		  className="calendar-nav-button"
+		  onClick={() => handleMonthChange(1)}
+		  aria-label="Next month"
+		>
+		  &#8594;
+		</button>
       </div>
-
+	  <div className="calendar-weekdays" aria-hidden="true">
+	    {WEEKDAYS.map((day) => (
+		  <span key={day}>{day}</span>
+		))}
+	  </div>
 	  <div className="calendar-grid">
 	    {daysInMonth.map((day) => {
 		  const dateKey = format(day, "yyyy-MM-dd");
-		  const hasEntry = ! ! gratitudeEntries[dateKey];
+		  const hasEntry = Boolean(gratitudeEntries[dateKey]);
 		
 		  const classes = [
 			"calendar-day",
-			isToday(day) ? "today" : "",
-			isSameDay(day, selectedDate) ? "selected" : "",
-			hasEntry ? "has-entry" : ""
-		  ].join(" ");
+			isSameMonth(day, selectedDate) && "outside-month",
+			isToday(day) && "today",
+			isSameDay(day, selectedDate) && "selected",
+			hasEntry && "has-entry",
+		  ].filter(Boolean).join(" ");
 		  
 		return (
-		  <div 
-		    key={dateKey}
-			className={classes}
-		    onClick={() => handleDayClick(day)}
-		>
-		  {format(day, "d")}
-		</div>
-	  );
-	 })}
+			<button
+			  key={dateKey}
+			  type="button"
+			  className={classes}
+			  onClick={() => handleDayClick(day)}
+			  aria-label={`${format(day, "MMMM d, yyyy")}${
+				  hasEntry ? ", journal entry available" : ""
+			  }`}
+			  aria-pressed={isSameDay(day, selectedDate)}
+			>
+			  <span>{format(day, "d")}</span>
+			  {hasEntry && (
+			    <span className="calendar-entry-indicator" aria-hidden="true" />
+			  )}
+			</button>
+	        );
+	    })}
 	</div>
-
+	<div className="calendar-legend">
+	  <span>
+	    <i className="legend-dot today-dot" />
+		Today
+	  </span>
+	  <span>
+	    <i className="legend-dot entry-dot" />
+		Has an entry
+	  </span>
+	</div>
 	<EntryModal
 	  isOpen={modalOpen}
 	  onClose={handleCloseModal}
@@ -308,10 +303,14 @@ const Calendar = () => {
 	  setTitle={setTitle}
 	  content={content}
 	  setContent={setContent}
-	  isEditing={ ! ! currentEntryId}
+	  isEditing={Boolean(currentEntryId)}
 	  entryDateLabel={format(selectedDate, "MMMM dd, yyyy")}
 	  />
-    {toastVisible && <div className="toast"> {toastMessage}</div>}
+    {toastMessage && (
+	  <div className="toast" role="status" aria-live="polite">
+	    {toastMessage}
+	  </div>
+	)}
   </div>
   );
 };

@@ -1,6 +1,6 @@
 //Filename: CalendarPage.jsx
 //Author: Kyle McColgan
-//Date: 28 November 2026
+//Date: 30 November 2026
 //Description: This file contains Calendar navigation functions for the Gratitude Journal React project.
 
 import React from "react";
@@ -12,7 +12,7 @@ const CalendarPage = () => {
   const navigate = useNavigate();
   
   return (
-    <div className="calendar-page-wrapper">
+    <main className="calendar-page-wrapper">
 	  <header className="calendar-page-header">
 		<h1>Gratitude Calendar</h1>
 		<p>A gentle place to mark moments that mattered.</p>
@@ -23,12 +23,13 @@ const CalendarPage = () => {
 	  </div>
 	  
 	  <button
+	    type="button"
 	    className="calendar-floating-button"
 	    onClick={() => navigate("/entries")}
 	  >
 	    View All Entries
 	  </button>
-	</div>
+	</main>
   );
 };
 
