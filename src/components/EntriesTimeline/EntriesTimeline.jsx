@@ -1,4 +1,7 @@
 //Filename: EntriesTimeline.jsx
+//Author: Kyle McColgan
+//Date: 30 November 2026
+//Description: This file contains the Timeline component for the Gratitude Journal React project.
 
 import React, { useContext, useState, useEffect } from "react";
 import { format } from "date-fns";
@@ -19,10 +22,12 @@ const EntriesTimeline = () => {
 	
   //Fetch all entries for the current user.
   useEffect(() => {
-	if ( ! user)
+	if ((!user) || (!accessToken))
 	{
 		return;
 	}
+	
+	const controller = new AbortController();
     
 	const fetchEntries = async () => {
         try {
@@ -30,46 +35,57 @@ const EntriesTimeline = () => {
 			method: "GET",
             credentials: "include", //send HttpOnly cookie.
 			headers: { Authorization: `Bearer ${accessToken}`, },
+			signal: controller.signal,
           });
 
-          if ( ( ! response.ok) && (response.status !== 204) )
+          if ((!response.ok) && (response.status !== 204))
 		  {
-			  throw new Error('Failed to fetch entries!');
+			  throw new Error("Failed to fetch entries!");
 		  }
 
           const data = response.status === 204 ? [] : await response.json();
 		  
-		  const formattedEntries = data.map(entry => ({
+		  const formattedEntries = data
+		    .map(entry => ({
 				  id: entry.id,
 				  entryDate: entry.entryDate,
 				  title: entry.title,
 				  content: entry.content,
-		  }));
+		  }))
+		  .sort(
+		    (a, b) =>
+			  parseLocalDate(b.entryDate) -
+			  parseLocalDate(a.entryDate)
+		  );
 		  
 		  setEntries(formattedEntries);
         }
 		catch (error)
 		{
-          console.error('Error fetching entries:', error);
+			if (error.name !== "AbortError")
+			{
+				console.error("Error fetching entries:", error);
+			}
         }
       };
 
       fetchEntries();
-  }, [user]);
+	  return () => controller.abort();
+  }, [user, accessToken]);
   
-  //Update entry.
+  //Update an entry.
   const handleSaveFromTimeline = async () => {
-	if ( ( ! editingEntry?.title.trim()) || ( ! editingEntry?.content.trim()))
+	if ((!editingEntry?.title.trim()) || (!editingEntry?.content.trim()))
 	{
-      alert('Title and content are required!');
-      return; //Do not save empty entries.
+		return; //Do not save empty entries.
     }
 
-	try {
+	try
+	{
 		const updatedData = {
 			entryDate: editingEntry.entryDate,
-			title: editingEntry.title,
-			content: editingEntry.content,
+			title: editingEntry.title.trim(),
+			content: editingEntry.content.trim(),
 			userId: user.id,
 		};
 
@@ -84,34 +100,52 @@ const EntriesTimeline = () => {
 		}
       );
 
-      if ( ! response.ok) throw new Error("Update failed!");
+      if (!response.ok)
+	  {
+		  throw new Error("Update failed!");
+	  }
 	  
 	  const updatedEntry = await response.json();
 
       // Update local UI state.
-	  setEntries((prev) =>
-	    prev.map((e) => (e.id === updatedEntry.id ? updatedEntry : e))
+	  setEntries((previous) =>
+	    previous
+		  .map((entry) => 
+		    entry.id === updatedEntry.id
+			  ? updatedEntry : entry
+		  )
+		  .sort(
+		    (a, b) =>
+			  parseLocalDate(b.entryDate) -
+			  parseLocalDate(a.entryDate)
+		  )
 	  );
 	  setModalOpen(false);
     }
 	catch (error)
 	{
-      console.error('Timeline update error:', error);
+      console.error("Timeline update error:", error);
     }
   };
   
-  //Autosave handler function.
+  //Autosave an entry.
   const handleAutosaveFromTimeline = async () => {
-	if ( ! editingEntry)
+	if (!editingEntry)
 	{
 		return;
 	}
+	
+	if ((!editingEntry.title.trim()) || (!editingEntry.content.trim()))
+	{
+		return; //Do not save empty entries.
+    }
 
-	try {
+	try
+	{
 		const updatedData = {
 			entryDate: editingEntry.entryDate,
-			title: editingEntry.title,
-			content: editingEntry.content,
+			title: editingEntry.title.trim(),
+			content: editingEntry.content.trim(),
 			userId: user.id,
 		};
 
@@ -126,52 +160,55 @@ const EntriesTimeline = () => {
 		}
       );
 
-      if ( ! response.ok) throw new Error("Autosave failed!");
+      if (!response.ok)
+	  {
+		  throw new Error("Autosave failed!");
+	  }
 	  
 	  const updatedEntry = await response.json();
 
       // Update local UI state.
-	  setEntries((prev) =>
-	    prev.map((e) => (e.id === updatedEntry.id ? updatedEntry : e))
+	  setEntries((previous) =>
+	    previous.map((entry) => 
+		  entry.id === updatedEntry.id
+		    ? updatedEntry : entry)
 	  );
     }
 	catch (error)
 	{
-      console.error('Autosave update error:', error);
+      console.error("Autosave update error:", error);
     }
   };
   
     //Delete an entry.
     const handleDeleteFromTimeline = async () => {
-	  if ( ! editingEntry)
-	  {
-		  alert("No entry to delete!");
-		  return;
-	  }
-	  
-	  if ( ! window.confirm("Are you sure you want to delete this entry?"))
+	  if (!editingEntry)
 	  {
 		  return;
 	  }
 	  
-	  try {
+	  if (!window.confirm("Are you sure you want to delete this entry?"))
+	  {
+		  return;
+	  }
+	  
+	  try
+	  {
 		  const response = await fetch(`http://localhost:8080/api/calendar/${editingEntry.id}`, {
 			  method: "DELETE",
 			  credentials: "include",
 			  headers: { Authorization: `Bearer ${accessToken}` },
 		  });
 		  
-		  if (response.status === 204)
-		  {
-			  //Remove entry using array filter.
-			  setEntries(prev => prev.filter(e => e.id !== editingEntry.id));
-			  setEditingEntry(null);
-			  setModalOpen(false);
-		  }
-		  else
+		  if (response.status !== 204)
 		  {
 			  throw new Error("Delete failed!");
 		  }
+		  //Remove entry using array filter.
+		  setEntries((previous) =>
+		    previous.filter((entry) => entry.id !== editingEntry.id));
+		  setEditingEntry(null);
+		  setModalOpen(false);
 	  }
 	  catch (error)
 	  {
@@ -179,11 +216,12 @@ const EntriesTimeline = () => {
 	  }
   };
 	
-	//Filter logic.
-	const filtered = entries.filter(entry => {
+	//Filter entries.
+	const filteredEntries = entries.filter((entry) => {
+		const query = search.toLowerCase().trim();
 		const matchesSearch =
-			entry.title.toLowerCase().includes(search.toLowerCase()) ||
-			entry.content.toLowerCase().includes(search.toLowerCase());
+			entry.title.toLowerCase().includes(query) ||
+			entry.content.toLowerCase().includes(query);
 			
 		const date = parseLocalDate(entry.entryDate);
 		
@@ -194,66 +232,108 @@ const EntriesTimeline = () => {
 	});
 	
 	//Open the modal for editing (Calendar modal reused).
-	const openEdit = (entry) => {
-		setEditingEntry(entry);
+	const openEdit = (entry) =>
+	{
+		setEditingEntry({ ...entry });
 		setModalOpen(true);
 	};
 	
 	return (
-	  <div className="timeline-wrapper">
-	  
-	    <h1 className="timeline-title">Journal Timeline</h1>
-		
+	  <main className="timeline-wrapper">
+	    <header className="timeline-header">
+	      <h1 className="timeline-title">Journal Timeline</h1>
+		  <p>Look back on the moments worth remembering.</p>
+		</header>
 		{/* Filters */}
-		<div className="timeline-filters">
+		<section className="timeline-filters" aria-label="Filter entries">
 		  <input
-		    type="text"
+		    type="search"
 			className="timeline-search"
-			placeholder="Search entries..."
+			placeholder="Search your journal..."
+			aria-label="Search journal entries"
 			value={search}
-			onChange={(e) => setSearch(e.target.value)}
+			onChange={(event) => setSearch(event.target.value)}
 	      />
 		  
 		  <div className="timeline-date-filters">
-		    <input
-			  type="date"
-			  value={startDate}
-			  onChange={(e) => setStartDate(e.target.value)}
-			/>
-			<input
-			  type="date"
-			  value={endDate}
-			  onChange={(e) => setEndDate(e.target.value)}
-			/>
+		    <label>
+			  <span>From</span>
+				<input
+				  type="date"
+				  aria-label="Filter from date"
+				  value={startDate}
+				  max={endDate || undefined}
+				  onChange={(event) => setStartDate(event.target.value)}
+				/>
+			</label>
+			<label>
+			  <span>To</span>
+				<input
+				  type="date"
+				  aria-label="Filter to date"
+				  value={endDate}
+				  min={startDate || undefined}
+				  onChange={(event) => setEndDate(event.target.value)}
+				/>
+			</label>
 		  </div>
-		</div>
+		{((search) || (startDate) || (endDate)) && (
+		  <button
+		    type="button"
+			className="timeline-clear-filters"
+			onClick={() => {
+				setSearch("");
+				setStartDate("");
+				setEndDate("");
+			}}
+		  >
+		    Clear filters
+		  </button>
+        )}
+	  </section>
 		
 		{/* Timeline List */}
-		<div className="timeline-list">
-			{filtered.length === 0 ? (
-			  <p className="no-entries">No matching entries</p>
+		<section className="timeline-list" aria-label="Journal entries">
+			{filteredEntries.length === 0 ? (
+			  <div className="timeline-empty">
+			    <h2>
+				  {entries.length === 0
+				    ? "Your story starts here."
+				    : "No matching entries."}
+				</h2>
+				<p>
+				  {entries.length === 0
+				    ? "Take a moment to write about something you're grateful for."
+				    : "Try adjusting your search or date filters."}
+				</p>
+			  </div>
 			) : (
-			  filtered.map((entry) => (
-				<div className="timeline-entry" key={entry.id}>
-				  <div className="timeline-entry-date">
+			  filteredEntries.map((entry) => (
+				<article className="timeline-entry" key={entry.id}>
+				  <time className="timeline-entry-date" dateTime={entry.entryDate}>
 					{format(parseLocalDate(entry.entryDate), "MMMM dd, yyyy")}
-				  </div>
+				  </time>
 
 				  <div className="timeline-card">
 					<h3>{entry.title}</h3>
-					<p>{entry.content.substring(0, 150)}...</p>
-					
+					<p>
+					  {entry.content.length > 150
+					    ? `${entry.content.substring(0, 150).trimEnd()}...`
+					    : entry.content}
+					</p>
 					<button
+					  type="button"
 					  className="timeline-edit-btn"
 					  onClick={() => openEdit(entry)}
+					  aria-label={`Edit ${entry.title}`}
 					>
 					  Edit Entry
 					</button>
 				  </div>
-				</div>
+				</article>
 			))
 		  )}
-		</div>
+		</section>
 		
 		{/* Modal. */}
 		<EntryModal
@@ -263,9 +343,19 @@ const EntriesTimeline = () => {
 		  onAutosave={handleAutosaveFromTimeline}
 		  onDelete={handleDeleteFromTimeline}
 		  title={editingEntry?.title || ""}
-		  setTitle={(v) => setEditingEntry({ ...editingEntry, title: v })}
+		  setTitle={(value) =>
+		    setEditingEntry((previous) => ({
+				...previous,
+				title: value,
+			}))
+		  }
 		  content={editingEntry?.content || ""}
-		  setContent={(v) => setEditingEntry({ ...editingEntry, content: v })}
+		  setContent={(value) =>
+		    setEditingEntry((previous) => ({
+				...previous,
+				content: value,
+			}))
+		  }
 		  isEditing={true}
 		  entryDateLabel={
 			  editingEntry?.entryDate
@@ -273,7 +363,7 @@ const EntriesTimeline = () => {
 			  : ""
 		  }
 		/>
-	  </div>
+	  </main>
 	);
 };
 

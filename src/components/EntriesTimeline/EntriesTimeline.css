@@ -2,156 +2,163 @@
 
 /* Layout Wrapper Styles. */
 .timeline-wrapper {
-	max-width: 860px;
+	width: 100%;
+	max-width: 900px;
 	margin: 0 auto;
-	padding: 48px 22px 80px;
-	
-	animation: fadeInSoft 0.45s ease both;
+	padding: 2.5rem 1rem 5rem;
 }
-
-/* Title Styles. */
+.timeline-header { margin-bottom: 2rem; }
 .timeline-title {
-	text-align: center;
-	font-weight: 700;
-	font-size: 2.4rem;
-	margin-bottom: 42px;
-	color: var(--color-text);
+	margin-bottom: 0.35rem;
+	font-size: clamp(2rem, 4vw, 2.6rem);
+	letter-spacing: -0.045em;
 }
-
+.timeline-header p { margin: 0; color: var(--color-muted); }
 /* Filters Section Styles. */
 .timeline-filters {
-	background: var(--color-surface);
-	border: 1px solid #fff;
-	padding: 20px 22px 24px;
-	border-radius: var(--radius);
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 1rem;
+	padding: 1.25rem;
+	margin-bottom: 2.5rem;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow-sm);
 }
 
 .timeline-search,
 .timeline-date-filters input {
-	padding: 12px 16px;
-	border-radius: var(--radius);
-	border: 1px solid #d7dbe0;
+	width: 100%;
+	min-width: 0;
+	padding: 0.8rem 1rem;
 	background: var(--color-surface);
-	font-size: 1rem;
+	color: var(--color-text);
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--color-border);
+	outline: none;
+	
+	transition: border-color var(--transition);
 }
-
+.timeline-search:focus,
+.timeline-date-filters input:focus { border-color: var(--color-primary); }
+.timeline-search::placeholder { color: var(--color-muted); }
 .timeline-date-filters {
-	display: flex;
-	gap: 14px;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
 }
-
+.timeline-date-filters label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+.timeline-date-filters label span {
+	color: var(--color-muted);
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+.timeline-clear-filters {
+	align-self: flex-start;
+	padding: 0.35rem 0;
+	color: var(--color-primary);
+	background: transparent;
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+.timeline-clear-filters:hover { color: var(--color-primary); }
 /* Timeline List Styles. */
 .timeline-list {
 	display: flex;
 	flex-direction: column;
-	gap: 32px;
+	gap: 1.75rem;
 }
 
-.no-entries {
-	text-align: center;
-	opacity: 0.65;
-	margin-top: 12px;
-	font-size: 1.1rem;
-}
-
-/* Entry Row Styles. */
+/* EntriesTimeline Entry Row Styles. */
 .timeline-entry {
-	display: flex;
-	gap: 26px;
 	position: relative;
+	display: grid;
+	grid-template-columns: 170px minmax(0, 1fr);
+	gap: 1.5rem;
 }
 
-/* Date Column Styles. */
+/* EntriesTimeline Entry Date Column Styles. */
 .timeline-entry-date {
-	min-width: 170px;
-	font-weight: 600;
-	font-size: 0.98rem;
+	padding-top: 1.25rem;
 	color: var(--color-muted);
-	padding-top: 6px;
+	font-size: 0.9rem;
+	font-weight: 600;
 }
-
-/* Vertical Line for Visual Continuity Styles. */
-.timeline-entry::before {
-	content: "";
-	position: absolute;
-	left: 78px;
-	top: 32px;
-	width: 2px;
-	height: calc(100% - 32px);
-	background: rgba(0, 0, 0, 0.06);
-}
-
 /* Card Styles. */
 .timeline-card {
-	flex: 1;
-	padding: 22px 24px;
+	min-width: 0;
+	padding: 1.5rem;
 	border-radius: var(--radius);
-	background: linear-gradient(150deg, #ffffffee, #fafafaee);
-	border: 1px solid #fff;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
 	box-shadow: var(--shadow-sm);
 	
-	transition: transform 0.18s ease, box-shadow 0.18s ease;
+	transition: border-color var(--transition), box-shadow var(--transition);
 }
-
 .timeline-card:hover {
-	transform: translateY(-3px);
+	border-color: var(--color-primary);
 	box-shadow: var(--shadow-md);
 }
-
 .timeline-card h3 {
-	margin: 0 0 8px;
+	margin-bottom: 0.65rem;
 	font-size: 1.2rem;
-	font-weight: 600;
-	color: var(--color-text);
+	font-weight: 650;
 }
-
 .timeline-card p {
-	margin-bottom: 18px;
+	margin: 0 0 1.25rem;
 	color: var(--color-muted);
-	line-height: 1.62;
+	line-height: 1.75;
+	overflow-wrap: anywhere;
 }
-
-/* Edit Button Styles. */
+/* EntriesTimeline Edit Button Styles. */
 .timeline-edit-btn {
-	padding: 10px 18px;
-	border: none;
-	border-radius: 12px;
-	background: var(--color-primary);
-	color: #fff;
-	cursor: pointer;
+	padding: 0.65rem 1rem;
+	border-radius: var(--radius-sm);
+	background: var(--color-primary-soft);
+	color: var(--color-primary);
+	font-size: 0.9rem;
 	font-weight: 600;
-	font-size: 0.95rem;
 	
-	transition: transform 0.18s ease, background 0.18s ease;
+	transition: background var(--transition), color var(--transition);
 }
-
 .timeline-edit-btn:hover {
-	transform: translateY(-2px);
-	background: var(--color-primary-dark);
+	color: white;
+	background: var(--color-primary);
 }
 
-/* Fade Animation Styles. */
-@keyframes fadeInSoft {
-	from { opacity: 0; transform: translateY(16px); }
-	to { opacity: 1; transform: translateY(0); }
+/* EntriesTimeline Empty State Styles. */
+.timeline-empty {
+	padding: 3.5rem 1.5rem;
+	text-align: center;
+	background: var(--color-surface);
+	border: 1px dashed var(--color-border);
+	border-radius: var(--radius);
 }
+.timeline-empty h2 { margin-bottom: 0.5rem; font-size: 1.35rem; }
+.timeline-empty p { margin: 0; color: var(--color-muted); }
 
-/* Media Query Styles. */
-@media (max-width: 720px)
+/* EntriesTimeline Media Query Styles. */
+@media (max-width: 640px)
 {
+	.timeline-wrapper {
+		padding: 1.75rem 0.25rem 4rem;
+	}
+	.timeline-date-filters {
+		grid-template-columns: 1fr;
+	}
 	.timeline-entry {
-		flex-direction: column;
+		grid-template-columns: 1fr;
+		gap: 0.5rem;
 	}
-	
 	.timeline-entry-date {
-		min-width: auto;
-		padding-bottom: 6px;
+		padding: 0 0.25rem;
 	}
-	
-	.timeline-entry::before {
-		display: none;
+	.timeline-card {
+		padding: 1.25rem;
 	}
 }
