@@ -4,136 +4,172 @@
 .entry-modal-overlay {
 	position: fixed;
 	inset: 0;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	background: rgba(0, 0, 0, 0.32);
-	backdrop-filter: blur(8px);
 	z-index: 1000;
+	display: grid;
+	place-items: center;
+	padding: 1rem;
+	background: rgba(31, 29, 25, 0.48);
+	backdrop-filter: blur(6px);
 	
-	animation: fadeIn 0.22s ease-out;
+	animation: modal-overlay-in 180ms ease both;
 }
 
 /* Modal Container Styles. */
 .entry-modal-container {
-	width: 92%;
-	max-width: 540px;
-	
-	background: rgba(255, 255, 255, 0.87);
-	backdrop-filter: blur(14px);
-	
-	border-radius: 18px;
-	padding: 32px 28px 34px;
 	position: relative;
-	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.15);
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: 580px;
+	max-height: min(85vh, 800px);
+	padding: clamp(1.5rem, 4vw, 2.25rem);
+	overflow-y: auto;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-lg);
 	
-	animation: slideUp 0.26s ease-out;
+	animation: modal-content-in 220ms ease both;
 }
-
-/* Header Styles. */
+.entry-modal-heading { padding-right: 2rem; margin-bottom: 1.25rem; }
+/* EntryModal Header Styles. */
 .entry-modal-header {
-	font-size: 1.45rem;
+	margin-bottom: 0.3rem;
+	font-size: 1.55rem;
 	font-weight: 700;
-	margin-bottom: 18px;
-	text-align: center;
-	color: var(--color-text);
+	letter-spacing: -0.04em;
 }
-
+.entry-modal-date { margin: 0; color: var(--color-muted); font-size: 0.9rem; }
+/* Close Button Styles. */
+.entry-modal-close {
+	position: absolute;
+	top: 1.25rem;
+	right: 1.25rem;
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	color: var(--color-muted);
+	background: var(--color-surface-alt);
+	border-radius: 50%;
+	font-size: 1.5rem;
+	line-height: 1;
+	
+	transition: color var(--transition), background var(--transition);
+}
+.entry-modal-close:hover {
+	color: var(--color-text);
+	background: var(--color-border);
+}
 /* Status Indicator Styles. */
 .entry-modal-status {
-	font-size: 0.85rem;
-	opacity: 0.75;
-	margin-bottom: 12px;
+	min-height: 1.5rem;
+	margin-bottom: 0.5rem;
+	color: var(--color-accent);
+	font-size: 0.8rem;
 	text-align: right;
 }
-
+.entry-modal-status.error { color: var(--color-danger); }
+.entry-modal-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+}
+.entry-modal-label {
+	margin-top: 0.5rem;
+	color: var(--color-text);
+	font-size: 0.9rem;
+	font-weight: 600;
+}
 /* Inputs Styles. */
 .entry-modal-input,
 .entry-modal-textarea {
 	width: 100%;
-	border-radius: 12px;
-	border: 1px solid #d5d9df;
-	padding: 13px 15px;
-	background: rgba(255, 255, 255, 0.6);
-	font-size: 1rem;
+	padding: 0.9rem 1rem;
+	color: var(--color-text);
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--color-border);
+	outline: none;
+	background: var(--color-bg);
 	
-	transition: border 0.16s ease, background 0.16s ease;
+	transition: border-color var(--transition), background var(--transition);
 }
-
+.entry-modal-input::placeholder,
+.entry-modal-textarea::placeholder {
+	color: var(--color-muted);
+	opacity: 0.75;
+}
 .entry-modal-input:focus,
 .entry-modal-textarea:focus {
+	background: var(--color-surface);
 	border-color: var(--color-primary);
-	background: rgba(255, 255, 255, 0.92);
-	outline: none;
 }
 
 .entry-modal-textarea {
-	min-height: 160px;
+	min-height: 220px;
 	resize: vertical;
+	line-height: 1.75;
 }
 
 /* Action Buttons Styles. */
 .entry-modal-actions {
 	display: flex;
-	gap: 12px;
-	margin-top: 22px;
+	justify-content: flex-end;
+	gap: 0.75rem;
+	margin-top: 1.5rem;
 }
-
 .entry-modal-save,
 .entry-modal-delete {
-	flex: 1;
-	padding: 12px;
-	border-radius: 12px;
-	border: none;
+	padding: 0.8rem 1.25rem;
+	border-radius: var(--radius-sm);
+	font-size: 0.9rem;
 	font-weight: 600;
-	font-size: 1rem;
-	cursor: pointer;
 	
-	transition: transform 0.15s ease, opacity 0.15s ease;
+	transition: background var(--transition), color var(--transition), opacity var(--transition);
 }
-
 .entry-modal-save {
 	background: var(--color-primary);
 	color: white;
 }
-
+.entry-modal-save:hover:not(:disabled) { background: var(--color-primary-dark); }
+.entry-modal-save:disabled { opacity: 0.45; cursor: not-allowed; }
 .entry-modal-delete {
-	background: #e05757;
-	color: white;
+	margin-right: auto;
+	background: var(--color-surface-alt);
+	color: var(--color-danger);
 }
-
-.entry-modal-save:hover,
 .entry-modal-delete:hover {
-	opacity: 0.9;
-	transform: translateY(-2px);
-}
-
-/* Close Button Styles. */
-.entry-modal-close {
-	position: absolute;
-	top: 12px;
-	right: 14px;
-	background: transparent;
-	border: none;
-	font-size: 1.5rem;
-	cursor: pointer;
-	opacity: 0.7;
-	
-	transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.entry-modal-close:hover {
-	opacity: 1;
-	transform: scale(1.1);
+	color: white;
+	background: var(--color-danger);
 }
 
 /* Fade In Animation Styles. */
-@keyframes fadeIn {
+@keyframes modal-overlay-in {
 	from { opacity: 0; }
 	to { opacity: 1; }
 }
 
-@keyframes slideUp {
-	from { opacity: 0; transform: translateY(22px); }
-	to { opacity: 1; transform: translateY(0); }
+@keyframes modal-content-in {
+	from { opacity: 0; transform: translateY(12px) scale(0.99); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* EntryModal Media Query Styles. */
+@media (max-width: 480px)
+{
+	.entry-modal-container {
+		padding: 1.35rem;
+		max-height: 90vh;
+	}
+	.entry-modal-textarea {
+		min-height: 180px;
+	}
+	.entry-modal-actions {
+		flex-wrap: wrap;
+	}
+	.entry-modal-save,
+	.entry-modal-delete {
+		padding: 0.75rem 1rem;
+	}
 }
